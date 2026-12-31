@@ -1,0 +1,29 @@
+name: Publish APK
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Expo APK link
+        required: true
+        default: https://expo.dev/artifacts/eas/90ouA5t9fAZwfYtdQ-jZMZDozi1q8d5_brv7XQOPocA.apk
+      version:
+        description: App version
+        required: true
+        default: "1.0.5"
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ inputs.url }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          case "$URL" in https://expo.dev/artifacts/*) ;; *) echo "Not an Expo link"; exit 1 ;; esac
+          curl -fsSL --retry 3 -o sunni-zabiha.apk "$URL"
+          unzip -tq sunni-zabiha.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2" dump badging sunni-zabiha.apk | grep -F "name='com.sunnizabiha.app'" | grep -F "versionName='$VERSION'"
+          ls -l sunni-zabiha.apk
+          gh release create "v$VERSION" sunni-zabiha.apk --repo "$GITHUB_REPOSITORY" --title "Sunni Zabiha $VERSION" --notes "Android app" --latest
